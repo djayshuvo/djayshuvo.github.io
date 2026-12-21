@@ -107,7 +107,7 @@ textarea.field{resize:vertical;min-height:125px}
 .footer a{text-decoration:none}
 .profile-card{display:grid;gap:14px}.profile-head{display:flex;align-items:center;gap:14px}
 .avatar{width:76px;height:76px;border-radius:24px;object-fit:cover;border:2px solid var(--line);background:var(--panel-strong);display:grid;place-items:center;font-size:30px;flex-shrink:0}
-.profile-info{min-width:0;flex:1}.profile-info h3{margin:0 0 3px;font-size:20px}.profile-info p{margin:0;color:var(--muted);overflow-wrap:anywhere;font-size:13px}.profile-actions{display:flex;gap:8px;flex-wrap:wrap}
+.profile-info{min-width:0;flex:1}.profile-info h3{margin:0 0 3px;font-size:20px}.profile-info p{margin:0;color:var(--muted);overflow-wrap:anywhere;font-size:13px}.profile-actions{display:flex;gap:8px;flex-wrap:wrap}.avatar{cursor:pointer}.avatar:focus{outline:2px solid var(--accent);outline-offset:3px}
 details.glass{padding:13px 16px}
 summary{cursor:pointer;font-weight:600}
 .admin-list{padding:0;list-style:none}
@@ -161,23 +161,12 @@ summary{cursor:pointer;font-weight:600}
 
     <section class="glass card profile-card">
       <div class="profile-head">
-        <img id="profilePhoto" class="avatar" alt="প্রোফাইল ছবি" hidden>
-        <div id="profileFallback" class="avatar" aria-hidden="true">👤</div>
+        <img id="profilePhoto" class="avatar" alt="প্রোফাইল ছবি পরিবর্তন করতে ট্যাপ করো" title="ছবি পরিবর্তন করতে ট্যাপ করো" role="button" tabindex="0" hidden>
+        <div id="profileFallback" class="avatar" role="button" tabindex="0" title="ছবি আপলোড করতে ট্যাপ করো" aria-label="প্রোফাইল ছবি আপলোড">👤</div>
         <div class="profile-info"><h3 id="profileDisplayName">তোমার প্রোফাইল</h3><p id="profileEmail"></p></div>
       </div>
-      <div class="stack">
-        <label class="muted" for="profileName">তোমার নাম</label>
-        <input class="field" id="profileName" maxlength="80" placeholder="তোমার নাম লিখো">
-        <label class="muted" for="photoFile">প্রোফাইল ছবি</label>
-        <input class="field" id="photoFile" type="file" accept="image/png,image/jpeg,image/webp">
-        <div class="profile-actions">
-          <button class="btn primary" id="saveProfile">নাম সংরক্ষণ</button>
-          <button class="btn" id="uploadPhoto">ছবি আপলোড</button>
-          <button class="btn danger" id="removePhoto">ছবি সরান</button>
-        </div>
-        <p class="msg" id="profileMsg" role="status" aria-live="polite"></p>
-        <p class="muted" style="margin:0;font-size:12px">ছবির সর্বোচ্চ সাইজ ৫ MB। JPG, PNG অথবা WebP ব্যবহার করো। ইমেইল পরিবর্তন করা যাবে না।</p>
-      </div>
+      <input id="photoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <p class="muted" style="margin:0;font-size:12px">ছবি পরিবর্তন করতে প্রোফাইল ছবিতে ট্যাপ করো।</p>
     </section>
 
     <section class="stats" aria-label="সারাংশ">
@@ -274,7 +263,6 @@ const saveProfile = (user,name,photoURL=user.photoURL||"") => F.setDoc(F.doc(db,
 function showProfile(user,photoURL=user.photoURL||""){
   $("profileDisplayName").textContent=user.displayName||"বন্ধু";
   $("profileEmail").textContent=user.email||"ইমেইল পাওয়া যায়নি";
-  $("profileName").value=user.displayName||"";
   if(photoURL){$("profilePhoto").src=photoURL;$("profilePhoto").hidden=false;$("profileFallback").hidden=true;}
   else{$("profilePhoto").removeAttribute("src");$("profilePhoto").hidden=true;$("profileFallback").hidden=false;}
 }
@@ -308,37 +296,26 @@ $("reset").onclick=run(async()=>{
 });
 $("logout").onclick=run(()=>A.signOut(auth));
 
-$("saveProfile").onclick=run(async()=>{
-  const user=auth.currentUser,name=$("profileName").value.trim();
-  if(!name) return say("নাম লিখো।","profileMsg");
-  if(name.length>80) return say("নাম ৮০ অক্ষরের মধ্যে রাখো।","profileMsg");
-  await A.updateProfile(user,{displayName:name});
-  await saveProfile(user,name,user.photoURL||"");
-  showProfile(user);say("নাম সফলভাবে পরিবর্তন হয়েছে।","profileMsg");
-});
-$("uploadPhoto").onclick=run(async()=>{
+async function uploadProfilePhoto(){
   const user=auth.currentUser,file=$("photoFile").files?.[0];
-  if(!file) return say("প্রথমে একটি ছবি নির্বাচন করো।","profileMsg");
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)) return say("শুধু JPG, PNG বা WebP ছবি দাও।","profileMsg");
-  if(file.size>5*1024*1024) return say("ছবির সাইজ ৫ MB-এর বেশি হতে পারবে না।","profileMsg");
-  say("ছবি আপলোড হচ্ছে...","profileMsg");
-  const ref=S.ref(storage,`profilePhotos/${user.uid}/avatar`);
-  await S.uploadBytes(ref,file,{contentType:file.type});
-  const url=await S.getDownloadURL(ref);
-  await A.updateProfile(user,{photoURL:url});
-  await saveProfile(user,user.displayName||"",url);
-  showProfile(user,url);$("photoFile").value="";
-  say("প্রোফাইল ছবি আপডেট হয়েছে।","profileMsg");
-});
-$("removePhoto").onclick=run(async()=>{
-  const user=auth.currentUser;
-  if(!user.photoURL) return say("কোনো প্রোফাইল ছবি সেট করা নেই।","profileMsg");
-  if(!confirm("প্রোফাইল ছবি সরিয়ে ফেলবে?")) return;
-  try{await S.deleteObject(S.ref(storage,`profilePhotos/${user.uid}/avatar`));}catch(e){if(e.code!=="storage/object-not-found") throw e;}
-  await A.updateProfile(user,{photoURL:null});
-  await saveProfile(user,user.displayName||"","");
-  showProfile(user,"");say("প্রোফাইল ছবি সরানো হয়েছে।","profileMsg");
-});
+  if(!user||!file) return;
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)) { alert("শুধু JPG, PNG অথবা WebP ছবি ব্যবহার করো।"); $("photoFile").value=""; return; }
+  if(file.size>5*1024*1024) { alert("ছবির সাইজ ৫ MB-এর বেশি হতে পারবে না।"); $("photoFile").value=""; return; }
+  try{
+    const ref=S.ref(storage,`profilePhotos/${user.uid}/avatar`);
+    await S.uploadBytes(ref,file,{contentType:file.type});
+    const url=await S.getDownloadURL(ref);
+    await A.updateProfile(user,{photoURL:url});
+    await saveProfile(user,user.displayName||"",url);
+    showProfile(user,url);
+  }catch(e){fail(e);}
+  finally{$("photoFile").value="";}
+}
+$("profilePhoto").onclick=()=>$("photoFile").click();
+$("profileFallback").onclick=()=>$("photoFile").click();
+$("profilePhoto").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("photoFile").click();}};
+$("profileFallback").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("photoFile").click();}};
+$("photoFile").onchange=uploadProfilePhoto;
 
 $("delacc").onclick=run(async()=>{
   const user=auth.currentUser;
@@ -375,7 +352,6 @@ A.onAuthStateChanged(auth,user=>{
   if(!user) return;
   saveProfile(user,user.displayName||"",user.photoURL||"").catch(fail);
   showProfile(user);
-  say("","profileMsg");
   $("hello").textContent="স্বাগতম, "+(user.displayName||user.email||"বন্ধু");
   stop=F.onSnapshot(items(),snap=>{
     all=snap.docs.map(d=>({...d.data(),ref:d.ref,id:d.id}));
