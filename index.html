@@ -4,63 +4,220 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>আমার খাতা</title>
+<meta name="theme-color" content="#07130f">
+<meta name="description" content="আমার খাতা — ব্যক্তিগত ডায়েরি, কেনাকাটা ও জন্মদিনের হিসাব রাখুন।">
+<title>আমার খাতা | DJ SHUVO MIX</title>
 <style>
-:root{--bg:#f4f6f3;--card:#fff;--text:#1b2a22;--accent:#1f7a53;--on:#fff;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#111814;--card:#1c2721;--text:#eef4f0;--accent:#6fd3a5;--on:#08140e;color-scheme:dark}}
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+:root{
+  color-scheme:dark;
+  --bg:#07130f;--bg2:#0b1d16;--panel:rgba(20,45,34,.64);
+  --panel-strong:rgba(24,54,41,.82);--line:rgba(128,232,183,.28);
+  --text:#effcf4;--muted:#a8c2b3;--accent:#63dda5;--accent2:#28b978;
+  --danger:#ff8f8f;--shadow:0 18px 55px rgba(0,0,0,.34);
+}
+[data-theme="light"]{
+  color-scheme:light;--bg:#eaf5ee;--bg2:#dceee3;--panel:rgba(255,255,255,.62);
+  --panel-strong:rgba(255,255,255,.88);--line:rgba(28,139,87,.25);
+  --text:#173426;--muted:#587363;--accent:#1f9c65;--accent2:#147c50;
+  --danger:#c83d48;--shadow:0 18px 55px rgba(23,70,44,.12);
+}
 *{box-sizing:border-box}
-body{margin:0 auto;max-width:480px;padding:16px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
-input,textarea,button{font:inherit;border-radius:10px;padding:12px;margin-bottom:8px;border:1px solid var(--accent);background:var(--card);color:var(--text)}
-input,textarea,.main{width:100%}
-.main,.on{background:var(--accent);color:var(--on)}
-nav{display:flex;gap:8px}nav button{flex:1}
-li{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:10px;padding:10px;margin-bottom:8px}
-li span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
-.done span{text-decoration:line-through;opacity:.55}
-ul{padding:0}[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  background:
+    radial-gradient(ellipse at 8% 4%,rgba(27,173,101,.18),transparent 34%),
+    radial-gradient(ellipse at 92% 24%,rgba(29,112,75,.20),transparent 30%),
+    radial-gradient(ellipse at 50% 100%,rgba(19,111,69,.16),transparent 38%),var(--bg);
+  font-family:"Hind Siliguri",system-ui,sans-serif;
+  transition:background .35s,color .35s;
+}
+body:before,body:after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(65px);opacity:.22;pointer-events:none}
+body:before{width:240px;height:240px;left:-100px;top:30%;background:#19b76b;animation:float 12s ease-in-out infinite}
+body:after{width:280px;height:280px;right:-140px;bottom:4%;background:#0d7950;animation:float 15s ease-in-out infinite reverse}
+@keyframes float{50%{transform:translate(35px,-25px) scale(1.12)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 rgba(71,222,148,0)}50%{box-shadow:0 0 25px rgba(71,222,148,.17)}}
+*{scrollbar-color:var(--accent2) transparent}
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+.shell{width:min(100% - 28px,760px);margin:0 auto;padding:28px 0 48px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,rgba(95,231,164,.26),rgba(20,107,69,.12));border:1px solid var(--line);font-size:25px;box-shadow:var(--shadow)}
+.brand h1{font-size:clamp(25px,5vw,34px);line-height:1.1;margin:0;font-weight:700}
+.brand small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.actions{display:flex;gap:8px}
+.icon-btn,.btn,.tab,.field{
+  border:1px solid var(--line);color:var(--text);background:var(--panel);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.icon-btn{width:42px;height:42px;border-radius:14px;font-size:18px;transition:.2s}
+.icon-btn:hover,.btn:hover,.tab:hover{transform:translateY(-2px);border-color:var(--accent);filter:brightness(1.08)}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.card{padding:20px;animation:rise .45s ease both}
+.auth-card{max-width:520px;margin:34px auto}
+.welcome{margin:0 0 6px;font-size:26px}
+.muted{color:var(--muted)}
+.stack{display:grid;gap:12px}
+.field{width:100%;border-radius:14px;padding:13px 15px;outline:none;transition:border-color .2s,box-shadow .2s}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(80,220,150,.12)}
+textarea.field{resize:vertical;min-height:125px}
+.btn{border-radius:14px;padding:12px 17px;transition:transform .2s,border-color .2s,filter .2s}
+.btn.primary{background:linear-gradient(120deg,var(--accent),var(--accent2));color:#062116;border:0;font-weight:700;box-shadow:0 8px 24px rgba(31,181,111,.2)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--danger);border-color:rgba(255,120,120,.35)}
+.btn.small{padding:7px 11px;font-size:14px;border-radius:11px}
+.full{width:100%}
+.msg{min-height:24px;color:var(--accent);margin:4px 0}
+.msg.error{color:var(--danger)}
+.divider{height:1px;background:var(--line);margin:5px 0}
+.dashboard{display:grid;gap:17px}
+.hero{padding:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;animation:rise .4s ease both}
+.hero h2{margin:0;font-size:23px}
+.hero p{margin:4px 0 0;color:var(--muted)}
+.hero-badge{font-size:34px;filter:drop-shadow(0 0 12px rgba(74,221,145,.45))}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{padding:13px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-align:center}
+.stat strong{display:block;font-size:23px;color:var(--accent)}
+.stat span{font-size:13px;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.tab{padding:12px 8px;border-radius:15px;font-weight:600}
+.tab.active{background:linear-gradient(130deg,var(--accent),var(--accent2));color:#062116;border-color:transparent;box-shadow:0 7px 22px rgba(31,181,111,.18)}
+.composer{display:grid;gap:11px}
+.composer-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.composer-head h3{margin:0;font-size:20px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.list-head h3{margin:0;font-size:20px}
+.search{max-width:230px}
+.items{display:grid;gap:10px}
+.item{display:flex;align-items:flex-start;gap:11px;padding:14px;border-radius:17px;background:var(--panel-strong);border:1px solid var(--line);animation:rise .3s ease both}
+.item-main{flex:1;min-width:0}
+.item-title{font-weight:600;margin:0 0 3px;overflow-wrap:anywhere}
+.item-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.item-meta{font-size:12px;color:var(--muted);margin-top:7px}
+.item.done .item-title,.item.done .item-text{text-decoration:line-through;opacity:.55}
+.item-tools{display:flex;gap:5px;flex-shrink:0}
+.empty{text-align:center;padding:28px 12px;color:var(--muted)}
+.empty b{display:block;font-size:34px;margin-bottom:5px}
+.notice{padding:13px 15px;border-radius:16px;background:rgba(48,174,111,.12);border:1px solid var(--line);color:var(--muted)}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px;padding:4px 3px}
+.footer a{text-decoration:none}
+details.glass{padding:13px 16px}
+summary{cursor:pointer;font-weight:600}
+.admin-list{padding:0;list-style:none}
+.admin-list li{padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:520px){
+ .shell{width:min(100% - 22px,760px);padding-top:18px}
+ .card{padding:16px}.hero{padding:16px}.form-grid{grid-template-columns:1fr}
+ .list-head{align-items:stretch;flex-direction:column}.search{max-width:none}
+ .item{padding:12px}.item-tools{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<h1>আমার খাতা</h1>
-<p id="msg" role="status"></p>
-<section id="auth" hidden>
-  <button class="main" id="google">Google দিয়ে লগইন</button>
-  <input id="uname" placeholder="আপনার নাম (নতুন অ্যাকাউন্টের জন্য)">
-  <input id="email" type="email" placeholder="ইমেইল">
-  <input id="pass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
-  <button class="main" id="login">লগইন</button>
-  <button class="main" id="signup">নতুন অ্যাকাউন্ট খুলুন</button>
-  <button id="reset">পাসওয়ার্ড ভুলে গেছি</button>
-  <p><a href="privacy.html">Privacy Policy</a></p>
-</section>
-<section id="app" hidden>
-  <p id="hello"></p>
-  <details id="admin" hidden>
-    <summary>👑 Admin প্যানেল</summary>
-    <button id="load">ব্যবহারকারী দেখুন</button>
-    <p id="count"></p>
-    <ul id="users"></ul>
-  </details>
-  <nav></nav>
-  <textarea id="note" rows="4" maxlength="5000" placeholder="আজ কী হলো?"></textarea>
-  <input id="title" maxlength="200">
-  <input id="date" type="date">
-  <button class="main" id="add">যোগ করুন</button>
-  <ul id="list"></ul>
-  <button id="logout">লগআউট</button>
-  <details>
-    <summary>অ্যাকাউন্ট মুছে ফেলুন</summary>
-    <p>সব তথ্য স্থায়ীভাবে মুছে যাবে। নিশ্চিত হলে পাসওয়ার্ড দিন (Google দিয়ে লগইন করলে ফাঁকা রাখুন)।</p>
-    <input id="delpass" type="password" placeholder="পাসওয়ার্ড">
-    <button id="delacc">স্থায়ীভাবে মুছুন</button>
-  </details>
-</section>
+<main class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">📔</div>
+      <div><h1>আমার খাতা</h1><small>তোমার প্রতিদিনের গল্প, এক জায়গায়</small></div>
+    </div>
+    <div class="actions">
+      <button class="icon-btn" id="themeBtn" aria-label="থিম পরিবর্তন" title="থিম পরিবর্তন">☀️</button>
+    </div>
+  </header>
+
+  <section id="auth" class="glass card auth-card" hidden>
+    <h2 class="welcome">আবার স্বাগতম 👋</h2>
+    <p class="muted">তোমার ব্যক্তিগত খাতায় প্রবেশ করো।</p>
+    <div class="stack">
+      <button class="btn primary full" id="google">Google দিয়ে লগইন</button>
+      <div class="divider"></div>
+      <input class="field" id="uname" placeholder="তোমার নাম (নতুন অ্যাকাউন্টের জন্য)" autocomplete="name">
+      <input class="field" id="email" type="email" placeholder="ইমেইল" autocomplete="email">
+      <input class="field" id="pass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" autocomplete="current-password">
+      <div class="form-grid">
+        <button class="btn primary" id="login">লগইন</button>
+        <button class="btn" id="signup">নতুন অ্যাকাউন্ট</button>
+      </div>
+      <button class="btn ghost" id="reset">পাসওয়ার্ড ভুলে গেছি</button>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <p class="muted">লগইন করলে আমাদের <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> প্রযোজ্য হবে।</p>
+    </div>
+  </section>
+
+  <section id="app" class="dashboard" hidden>
+    <section class="glass hero">
+      <div><h2 id="hello">স্বাগতম!</h2><p id="todayLine">আজকের দিনটি সুন্দর হোক।</p></div>
+      <div class="hero-badge" aria-hidden="true">🌿</div>
+    </section>
+
+    <section class="stats" aria-label="সারাংশ">
+      <div class="stat"><strong id="diaryCount">০</strong><span>ডায়েরি</span></div>
+      <div class="stat"><strong id="shopCount">০</strong><span>কেনাকাটা বাকি</span></div>
+      <div class="stat"><strong id="birthdayCount">০</strong><span>জন্মদিন</span></div>
+    </section>
+
+    <section class="glass card composer">
+      <div class="composer-head"><h3 id="sectionTitle">আজকের ডায়েরি</h3><span id="sectionIcon">✍️</span></div>
+      <nav class="tabs" aria-label="খাতার বিভাগ">
+        <button class="tab active" data-tab="d">📖 ডায়েরি</button>
+        <button class="tab" data-tab="s">🛒 কেনাকাটা</button>
+        <button class="tab" data-tab="b">🎂 জন্মদিন</button>
+      </nav>
+      <input class="field" id="title" maxlength="200" placeholder="শিরোনাম (ঐচ্ছিক)" hidden>
+      <textarea class="field" id="note" rows="4" maxlength="5000" placeholder="আজ কী হলো?"></textarea>
+      <div class="form-grid">
+        <input class="field" id="date" type="date" hidden aria-label="তারিখ">
+        <button class="btn primary full" id="add">＋ যোগ করুন</button>
+      </div>
+      <p class="msg" id="appMsg" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="glass card">
+      <div class="list-head"><h3 id="listTitle">তোমার ডায়েরি</h3><input class="field search" id="search" placeholder="🔎 খুঁজুন..." aria-label="খুঁজুন"></div>
+      <div id="list" class="items"></div>
+    </section>
+
+    <section class="glass card stack">
+      <h3 style="margin:0">ডেটা ও অ্যাকাউন্ট</h3>
+      <div class="form-grid">
+        <button class="btn" id="export">⬇️ ব্যাকআপ ডাউনলোড</button>
+        <label class="btn" style="text-align:center;cursor:pointer">⬆️ ব্যাকআপ ইমপোর্ট<input id="importFile" type="file" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="muted" style="margin:0;font-size:13px">ব্যাকআপ ফাইলে তোমার খাতার তথ্য থাকবে। নিরাপদ জায়গায় রাখবে।</p>
+      <details id="admin" hidden>
+        <summary>👑 Admin প্যানেল</summary>
+        <button class="btn small" id="load">ব্যবহারকারী দেখুন</button>
+        <p id="count" class="muted"></p><ul id="users" class="admin-list"></ul>
+      </details>
+      <div class="form-grid">
+        <button class="btn ghost" id="logout">লগআউট</button>
+        <a class="btn ghost" href="privacy.html" style="text-align:center;text-decoration:none">Privacy Policy</a>
+      </div>
+      <details>
+        <summary style="color:var(--danger)">অ্যাকাউন্ট স্থায়ীভাবে মুছুন</summary>
+        <p class="muted">এই কাজটি ফিরিয়ে আনা যাবে না। Google দিয়ে লগইন করলে Google পুনরায় অনুমোদন চাইবে।</p>
+        <input class="field" id="delpass" type="password" placeholder="পাসওয়ার্ড (ইমেইল লগইন হলে)">
+        <button class="btn danger" id="delacc">অ্যাকাউন্ট ও তথ্য মুছুন</button>
+      </details>
+    </section>
+    <footer class="footer"><span>© <span id="year"></span> আমার খাতা</span><span>Made with 💚 by DJ SHUVO MIX</span></footer>
+  </section>
+</main>
+
 <script type="module">
 const V = "https://www.gstatic.com/firebasejs/11.1.0/firebase-";
 const { initializeApp } = await import(V + "app.js");
 const A = await import(V + "auth.js");
 const F = await import(V + "firestore.js");
-const app = initializeApp({
+
+const firebaseApp = initializeApp({
   apiKey: "AIzaSyAhKzmapJIplMKlFl7u4cbA9PJYiWZJW8U",
   authDomain: "amar-khata-1819.firebaseapp.com",
   projectId: "amar-khata-1819",
@@ -69,119 +226,196 @@ const app = initializeApp({
   appId: "1:655963950847:web:4fc09c50e656b90503c6ca"
 });
 const ADMIN = "PsKbqO0oskarsg22v8cYDu8XMZg1";
-const auth = A.getAuth(app), db = F.getFirestore(app);
+const auth = A.getAuth(firebaseApp), db = F.getFirestore(firebaseApp);
 const $ = id => document.getElementById(id);
-const say = t => $("msg").textContent = t;
-const fail = e => say({
-  "auth/invalid-credential":"ইমেইল বা পাসওয়ার্ড ভুল।",
-  "auth/email-already-in-use":"এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।",
-  "auth/weak-password":"পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।",
-  "auth/invalid-email":"ইমেইলটি সঠিক নয়।",
-  "auth/unauthorized-domain":"Firebase-এর Authorized domains-এ এই সাইট যোগ করুন।",
-  "auth/operation-not-allowed":"Firebase-এ এই লগইন পদ্ধতি চালু করুন।",
-  "auth/popup-closed-by-user":"লগইন বাতিল হয়েছে।",
-  "permission-denied":"অনুমতি নেই। Firestore Rules দেখুন।"
-}[e.code] || "সমস্যা হয়েছে: " + (e.code || e.message));
-const run = fn => async () => { say(""); try { await fn(); } catch (e) { fail(e); } };
-const items = () => F.collection(db, "users", auth.currentUser.uid, "items");
-const saveProfile = (user, name) => F.setDoc(F.doc(db, "profiles", user.uid),
-  { name, email: user.email, joined: Date.parse(user.metadata.creationTime) }).catch(fail);
-let all = [], tab = "d", stop;
+const say = (t, where="msg") => { const el=$(where); el.textContent=t; el.classList.toggle("error", !!t && /সমস্যা|ভুল|হয়নি|ব্যর্থ|অনুমতি/i.test(t)); };
+const fail = e => {
+  const messages = {
+    "auth/invalid-credential":"ইমেইল বা পাসওয়ার্ড ভুল।",
+    "auth/email-already-in-use":"এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।",
+    "auth/weak-password":"পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।",
+    "auth/invalid-email":"ইমেইলটি সঠিক নয়।",
+    "auth/unauthorized-domain":"Firebase-এর Authorized domains-এ এই সাইট যোগ করুন।",
+    "auth/operation-not-allowed":"Firebase-এ এই লগইন পদ্ধতি চালু করুন।",
+    "auth/popup-closed-by-user":"লগইন বাতিল হয়েছে।",
+    "permission-denied":"অনুমতি নেই। Firestore Rules পরীক্ষা করুন।"
+  };
+  say(messages[e.code] || ("সমস্যা হয়েছে: " + (e.code || e.message)));
+};
+const run = fn => async () => { say(""); try { await fn(); } catch(e) { fail(e); } };
+const items = () => F.collection(db,"users",auth.currentUser.uid,"items");
+const saveProfile = (user,name) => F.setDoc(F.doc(db,"profiles",user.uid),{
+  name,email:user.email,joined:Date.parse(user.metadata.creationTime)
+}).catch(fail);
+let all=[], tab="d", stop=null;
 
-$("google").onclick = run(() => A.signInWithPopup(auth, new A.GoogleAuthProvider()));
-$("login").onclick = run(() => A.signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value));
-$("signup").onclick = run(async () => {
-  const name = $("uname").value.trim();
-  if (!name) return say("আপনার নাম লিখুন।");
-  const { user } = await A.createUserWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
-  await A.updateProfile(user, { displayName: name });
-  saveProfile(user, name);
-  $("hello").textContent = "স্বাগতম, " + name;
+$("year").textContent = new Date().getFullYear().toLocaleString("bn-BD");
+$("todayLine").textContent = new Date().toLocaleDateString("bn-BD",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+const savedTheme = localStorage.getItem("amarKhataTheme");
+if(savedTheme==="light") document.documentElement.dataset.theme="light";
+function updateThemeButton(){ $("themeBtn").textContent=document.documentElement.dataset.theme==="light"?"🌙":"☀️"; }
+updateThemeButton();
+$("themeBtn").onclick=()=>{
+  const next=document.documentElement.dataset.theme==="light"?"dark":"light";
+  if(next==="light") document.documentElement.dataset.theme="light"; else delete document.documentElement.dataset.theme;
+  localStorage.setItem("amarKhataTheme",next); updateThemeButton();
+};
+
+$("google").onclick=run(()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()));
+$("login").onclick=run(()=>A.signInWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value));
+$("signup").onclick=run(async()=>{
+  const name=$("uname").value.trim();
+  if(!name) return say("তোমার নাম লিখো।");
+  const {user}=await A.createUserWithEmailAndPassword(auth,$("email").value.trim(),$("pass").value);
+  await A.updateProfile(user,{displayName:name});
+  await saveProfile(user,name);
 });
-$("reset").onclick = run(async () => {
-  await A.sendPasswordResetEmail(auth, $("email").value.trim());
-  say("অ্যাকাউন্ট থাকলে রিসেট লিংক ইমেইলে যাবে।");
+$("reset").onclick=run(async()=>{
+  const email=$("email").value.trim();
+  if(!email) return say("প্রথমে ইমেইল লিখো।");
+  await A.sendPasswordResetEmail(auth,email); say("অ্যাকাউন্ট থাকলে পাসওয়ার্ড রিসেট লিংক ইমেইলে যাবে।");
 });
-$("logout").onclick = run(() => A.signOut(auth));
-$("delacc").onclick = run(async () => {
-  const user = auth.currentUser;
-  if (user.providerData.some(p => p.providerId === "google.com"))
-    await A.reauthenticateWithPopup(user, new A.GoogleAuthProvider());
+$("logout").onclick=run(()=>A.signOut(auth));
+
+$("delacc").onclick=run(async()=>{
+  const user=auth.currentUser;
+  if(!confirm("তোমার অ্যাকাউন্ট ও খাতার সব তথ্য স্থায়ীভাবে মুছে ফেলবে?")) return;
+  if(user.providerData.some(p=>p.providerId==="google.com"))
+    await A.reauthenticateWithPopup(user,new A.GoogleAuthProvider());
   else
-    await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, $("delpass").value));
-  const snap = await F.getDocs(items());
-  await Promise.all(snap.docs.map(d => F.deleteDoc(d.ref)));
-  await F.deleteDoc(F.doc(db, "profiles", user.uid));
+    await A.reauthenticateWithCredential(user,A.EmailAuthProvider.credential(user.email,$("delpass").value));
+  const snap=await F.getDocs(items());
+  await Promise.all(snap.docs.map(d=>F.deleteDoc(d.ref)));
+  await F.deleteDoc(F.doc(db,"profiles",user.uid));
   await A.deleteUser(user);
-  say("অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
+  say("অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
 });
-$("load").onclick = run(async () => {
-  const snap = await F.getDocs(F.collection(db, "profiles"));
-  $("count").textContent = "মোট ব্যবহারকারী: " + snap.size.toLocaleString("bn-BD");
-  $("users").replaceChildren(...snap.docs.map(d => d.data()).sort((a, b) => b.joined - a.joined).map(u => {
-    const li = document.createElement("li"), span = document.createElement("span");
-    span.textContent = (u.name || "নাম নেই") + "\n" + u.email + "\nযোগ দিয়েছেন: " + new Date(u.joined).toLocaleDateString("bn-BD");
-    li.append(span); return li;
+
+$("load").onclick=run(async()=>{
+  const snap=await F.getDocs(F.collection(db,"profiles"));
+  $("count").textContent="মোট ব্যবহারকারী: "+snap.size.toLocaleString("bn-BD");
+  $("users").replaceChildren(...snap.docs.map(d=>d.data()).sort((a,b)=>(b.joined||0)-(a.joined||0)).map(u=>{
+    const li=document.createElement("li");
+    li.textContent=(u.name||"নাম নেই")+" · "+(u.email||"ইমেইল নেই")+" · যোগ দিয়েছেন: "+(u.joined?new Date(u.joined).toLocaleDateString("bn-BD"):"—");
+    return li;
   }));
 });
 
-A.onAuthStateChanged(auth, user => {
-  if (stop) stop();
-  all = []; draw();
-  $("auth").hidden = !!user;
-  $("app").hidden = !user;
-  $("admin").hidden = user?.uid !== ADMIN;
-  $("users").replaceChildren();
-  $("count").textContent = "";
-  $("pass").value = $("delpass").value = $("note").value = $("title").value = "";
-  if (!user) return;
-  saveProfile(user, user.displayName || "");
-  $("hello").textContent = "স্বাগতম, " + (user.displayName || user.email);
-  stop = F.onSnapshot(items(), s => { all = s.docs.map(d => ({ ...d.data(), ref: d.ref })); draw(); }, fail);
+A.onAuthStateChanged(auth,user=>{
+  if(stop){stop();stop=null;}
+  all=[];draw();
+  $("auth").hidden=!!user;$("app").hidden=!user;
+  $("admin").hidden=user?.uid!==ADMIN;
+  $("users").replaceChildren();$("count").textContent="";
+  $("pass").value=$("delpass").value=$("note").value=$("title").value="";
+  if(!user) return;
+  saveProfile(user,user.displayName||"");
+  $("hello").textContent="স্বাগতম, "+(user.displayName||user.email||"বন্ধু");
+  stop=F.onSnapshot(items(),snap=>{
+    all=snap.docs.map(d=>({...d.data(),ref:d.ref,id:d.id}));
+    draw();
+  },fail);
 });
 
-function daysLeft(v) {
-  const t = new Date(); t.setHours(0,0,0,0);
-  const [, m, d] = v.split("-").map(Number);
-  let n = new Date(t.getFullYear(), m - 1, d);
-  if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d);
-  return Math.round((n - t) / 864e5);
+function daysLeft(v){
+  if(!v) return 99999;
+  const today=new Date();today.setHours(0,0,0,0);
+  const [,m,d]=v.split("-").map(Number);
+  let next=new Date(today.getFullYear(),m-1,d);
+  if(next<today) next=new Date(today.getFullYear()+1,m-1,d);
+  return Math.round((next-today)/864e5);
 }
-function button(text, fn) {
-  const b = document.createElement("button");
-  b.textContent = text; b.onclick = fn; return b;
+function formatDate(v){
+  if(!v) return "";
+  const d=typeof v==="number"?new Date(v):new Date(v+"T00:00:00");
+  return isNaN(d)? "":d.toLocaleDateString("bn-BD",{day:"numeric",month:"short",year:"numeric"});
 }
-function draw() {
-  document.querySelector("nav").replaceChildren(...[["d","ডায়েরি"],["s","কেনাকাটা"],["b","জন্মদিন"]].map(([k,n]) => {
-    const b = button(n, () => { tab = k; draw(); });
-    b.className = k === tab ? "on" : ""; return b;
-  }));
-  $("note").hidden = tab !== "d";
-  $("title").hidden = tab === "d";
-  $("date").hidden = tab !== "b";
-  $("title").placeholder = tab === "s" ? "কী কিনবেন?" : "কার জন্মদিন?";
-  const rows = all.filter(x => x.type === tab).sort((a, b) => tab === "b" ? daysLeft(a.date) - daysLeft(b.date) : b.created - a.created);
-  $("list").replaceChildren(...rows.map(x => {
-    const li = document.createElement("li"), span = document.createElement("span");
-    span.textContent = tab === "d" ? new Date(x.created).toLocaleDateString("bn-BD") + "\n" + x.text
-      : tab === "b" ? x.text + " — " + daysLeft(x.date).toLocaleString("bn-BD") + " দিন বাকি" : x.text;
-    if (tab === "s") {
-      li.append(button(x.done ? "✓" : "○", () => F.updateDoc(x.ref, { done: !x.done }).catch(fail)));
-      li.className = x.done ? "done" : "";
+function makeButton(label,cls,fn){
+  const b=document.createElement("button");b.type="button";b.className="btn small "+(cls||"");b.textContent=label;b.onclick=fn;return b;
+}
+function draw(){
+  const labels={d:["আজকের ডায়েরি","তোমার ডায়েরি","✍️"],s:["কেনাকাটার তালিকা","কেনাকাটার তালিকা","🛒"],b:["জন্মদিনের তালিকা","জন্মদিন","🎂"]};
+  document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  $("sectionTitle").textContent=labels[tab][0];$("listTitle").textContent=labels[tab][1];$("sectionIcon").textContent=labels[tab][2];
+  $("note").hidden=tab!=="d";
+  $("title").hidden=tab==="d";
+  $("date").hidden=tab!=="b";
+  $("title").placeholder=tab==="s"?"কী কিনবে?": "কার জন্মদিন?";
+  $("note").placeholder="আজ কী হলো?";
+  const diary=all.filter(x=>x.type==="d").length;
+  const shop=all.filter(x=>x.type==="s"&&!x.done).length;
+  const birthday=all.filter(x=>x.type==="b").length;
+  $("diaryCount").textContent=diary.toLocaleString("bn-BD");
+  $("shopCount").textContent=shop.toLocaleString("bn-BD");
+  $("birthdayCount").textContent=birthday.toLocaleString("bn-BD");
+  const q=$("search").value.trim().toLocaleLowerCase();
+  let rows=all.filter(x=>x.type===tab);
+  rows=rows.filter(x=>(x.text||"").toLocaleLowerCase().includes(q)||(x.title||"").toLocaleLowerCase().includes(q));
+  rows.sort((a,b)=>tab==="b"?daysLeft(a.date)-daysLeft(b.date):(b.created||0)-(a.created||0));
+  $("list").replaceChildren();
+  if(!rows.length){
+    const empty=document.createElement("div");empty.className="empty";
+    empty.innerHTML="<b>"+(tab==="d"?"📖":tab==="s"?"🛍️":"🎂")+"</b>"+(q?"কোনো মিল পাওয়া যায়নি।":"এখনো কিছু যোগ করা হয়নি।");
+    $("list").append(empty);return;
+  }
+  rows.forEach(x=>{
+    const card=document.createElement("article");card.className="item"+(x.done?" done":"");
+    const main=document.createElement("div");main.className="item-main";
+    if(x.title){const title=document.createElement("p");title.className="item-title";title.textContent=x.title;main.append(title);}
+    const body=document.createElement("p");body.className="item-text";
+    body.textContent=tab==="b"?(x.text+" — "+daysLeft(x.date).toLocaleString("bn-BD")+" দিন বাকি"):x.text;
+    main.append(body);
+    const meta=document.createElement("div");meta.className="item-meta";
+    meta.textContent=tab==="b"?"জন্মদিন: "+formatDate(x.date):"যোগ করা হয়েছে: "+formatDate(x.created);
+    main.append(meta);
+    const tools=document.createElement("div");tools.className="item-tools";
+    if(tab==="s") tools.append(makeButton(x.done?"↶":"✓","",()=>F.updateDoc(x.ref,{done:!x.done}).catch(fail)));
+    tools.append(makeButton("মুছুন","danger",()=>{
+      if(confirm("এই তথ্যটি মুছে ফেলবে?")) F.deleteDoc(x.ref).catch(fail);
+    }));
+    card.append(main,tools);$("list").append(card);
+  });
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;say("","appMsg");draw();});
+$("search").addEventListener("input",draw);
+
+$("add").onclick=run(async()=>{
+  const isDiary=tab==="d";
+  const box=isDiary?$("note"):$("title");
+  const text=box.value.trim(), title=isDiary?"":$("title").value.trim(), date=$("date").value;
+  if(!text) return say("কিছু লিখে নাও।","appMsg");
+  if(tab==="b"&&!date) return say("জন্মদিনের তারিখ নির্বাচন করো।","appMsg");
+  const data={type:tab,text,title,date:tab==="b"?date:"",done:false,created:Date.now()};
+  await F.addDoc(items(),data);
+  $("note").value=$("title").value=$("date").value="";
+  say("সফলভাবে যোগ হয়েছে।","appMsg");
+});
+
+$("export").onclick=()=>{
+  const backup={app:"Amar Khata",version:1,exportedAt:new Date().toISOString(),items:all.map(({ref,id,...x})=>x)};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="amar-khata-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
+$("importFile").onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+    const parsed=JSON.parse(await file.text());
+    if(!Array.isArray(parsed.items)) throw new Error("invalid");
+    const valid=parsed.items.filter(x=>["d","s","b"].includes(x.type)&&typeof x.text==="string"&&x.text.length<=5000);
+    if(!valid.length) throw new Error("empty");
+    if(!confirm(valid.length+"টি তথ্য তোমার অ্যাকাউন্টে যোগ হবে। একই তথ্য আগে থাকলে ডুপ্লিকেট হতে পারে। চালিয়ে যাবে?")) return;
+    for(const x of valid){
+      await F.addDoc(items(),{
+        type:x.type,text:x.text,title:typeof x.title==="string"?x.title:"",
+        date:typeof x.date==="string"?x.date:"",done:!!x.done,
+        created:Number(x.created)||Date.now()
+      });
     }
-    const del = button("✕", () => {
-      if (del.textContent === "✕") del.textContent = "মুছবেন?";
-      else F.deleteDoc(x.ref).catch(fail);
-    });
-    li.append(span, del); return li;
-  }));
-}
-$("add").onclick = () => {
-  const box = $(tab === "d" ? "note" : "title"), text = box.value.trim(), date = $("date").value;
-  if (!text || (tab === "b" && !date)) return say("সব ঘর পূরণ করুন।");
-  say("");
-  F.addDoc(items(), { type: tab, text, date, done: false, created: Date.now() }).catch(fail);
-  box.value = $("date").value = "";
+    say(valid.length.toLocaleString("bn-BD")+"টি তথ্য ইমপোর্ট হয়েছে।","appMsg");
+  }catch(err){say("ব্যাকআপ ফাইলটি সঠিক নয় বা পড়া যায়নি।","appMsg");}
+  finally{e.target.value="";}
 };
 </script>
 </body>
