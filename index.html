@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>আমার খাতা</title>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--text:#1b2a22;--accent:#1f7a53;--on:#fff;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#111814;--card:#1c2721;--text:#eef4f0;--accent:#6fd3a5;--on:#08140e;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:480px;padding:16px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+input,textarea,button{font:inherit;border-radius:10px;padding:12px;margin-bottom:8px;border:1px solid var(--accent);background:var(--card);color:var(--text)}
+input,textarea,.main{width:100%}
+.main,.on{background:var(--accent);color:var(--on)}
+nav{display:flex;gap:8px}nav button{flex:1}
+li{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:10px;padding:10px;margin-bottom:8px}
+li span{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.done span{text-decoration:line-through;opacity:.55}
+ul{padding:0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>আমার খাতা</h1>
+<p id="msg" role="status"></p>
+<section id="auth" hidden>
+  <button class="main" id="google">Google দিয়ে লগইন</button>
+  <input id="uname" placeholder="আপনার নাম (নতুন অ্যাকাউন্টের জন্য)">
+  <input id="email" type="email" placeholder="ইমেইল">
+  <input id="pass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
+  <button class="main" id="login">লগইন</button>
+  <button class="main" id="signup">নতুন অ্যাকাউন্ট খুলুন</button>
+  <button id="reset">পাসওয়ার্ড ভুলে গেছি</button>
+  <p><a href="privacy.html">Privacy Policy</a></p>
+</section>
+<section id="app" hidden>
+  <p id="hello"></p>
+  <nav></nav>
+  <textarea id="note" rows="4" maxlength="5000" placeholder="আজ কী হলো?"></textarea>
+  <input id="title" maxlength="200">
+  <input id="date" type="date">
+  <button class="main" id="add">যোগ করুন</button>
+  <ul id="list"></ul>
+  <button id="logout">লগআউট</button>
+  <details>
+    <summary>অ্যাকাউন্ট মুছে ফেলুন</summary>
+    <p>সব তথ্য স্থায়ীভাবে মুছে যাবে। নিশ্চিত হলে পাসওয়ার্ড দিন (Google দিয়ে লগইন করলে ফাঁকা রাখুন)।</p>
+    <input id="delpass" type="password" placeholder="পাসওয়ার্ড">
+    <button id="delacc">স্থায়ীভাবে মুছুন</button>
+  </details>
+</section>
+<script type="module">
+const V = "https://www.gstatic.com/firebasejs/11.1.0/firebase-";
+const { initializeApp } = await import(V + "app.js");
+const A = await import(V + "auth.js");
+const F = await import(V + "firestore.js");
+const app = initializeApp({
+  apiKey: "AIzaSyAhKzmapJIplMKlFl7u4cbA9PJYiWZJW8U",
+  authDomain: "amar-khata-1819.firebaseapp.com",
+  projectId: "amar-khata-1819",
+  storageBucket: "amar-khata-1819.firebasestorage.app",
+  messagingSenderId: "655963950847",
+  appId: "1:655963950847:web:4fc09c50e656b90503c6ca"
+});
+const auth = A.getAuth(app), db = F.getFirestore(app);
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+const fail = e => say({
+  "auth/invalid-credential":"ইমেইল বা পাসওয়ার্ড ভুল।",
+  "auth/email-already-in-use":"এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।",
+  "auth/weak-password":"পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।",
+  "auth/invalid-email":"ইমেইলটি সঠিক নয়।",
+  "auth/unauthorized-domain":"Firebase-এর Authorized domains-এ এই সাইট যোগ করুন।",
+  "auth/operation-not-allowed":"Firebase-এ এই লগইন পদ্ধতি চালু করুন।",
+  "auth/popup-closed-by-user":"লগইন বাতিল হয়েছে।",
+  "permission-denied":"অনুমতি নেই। Firestore Rules দেখুন।"
+}[e.code] || "সমস্যা হয়েছে: " + (e.code || e.message));
+const run = fn => async () => { say(""); try { await fn(); } catch (e) { fail(e); } };
+const items = () => F.collection(db, "users", auth.currentUser.uid, "items");
+let all = [], tab = "d", stop;
+
+$("google").onclick = run(() => A.signInWithPopup(auth, new A.GoogleAuthProvider()));
+$("login").onclick = run(() => A.signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value));
+$("signup").onclick = run(async () => {
+  const name = $("uname").value.trim();
+  if (!name) return say("আপনার নাম লিখুন।");
+  const { user } = await A.createUserWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+  await A.updateProfile(user, { displayName: name });
+  $("hello").textContent = "স্বাগতম, " + name;
+});
+$("reset").onclick = run(async () => {
+  await A.sendPasswordResetEmail(auth, $("email").value.trim());
+  say("অ্যাকাউন্ট থাকলে রিসেট লিংক ইমেইলে যাবে।");
+});
+$("logout").onclick = run(() => A.signOut(auth));
+$("delacc").onclick = run(async () => {
+  const user = auth.currentUser;
+  if (user.providerData.some(p => p.providerId === "google.com"))
+    await A.reauthenticateWithPopup(user, new A.GoogleAuthProvider());
+  else
+    await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, $("delpass").value));
+  const snap = await F.getDocs(items());
+  await Promise.all(snap.docs.map(d => F.deleteDoc(d.ref)));
+  await A.deleteUser(user);
+  say("অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
+});
+
+A.onAuthStateChanged(auth, user => {
+  if (stop) stop();
+  all = []; draw();
+  $("auth").hidden = !!user;
+  $("app").hidden = !user;
+  $("pass").value = $("delpass").value = $("note").value = $("title").value = "";
+  if (!user) return;
+  $("hello").textContent = "স্বাগতম, " + (user.displayName || user.email);
+  stop = F.onSnapshot(items(), s => { all = s.docs.map(d => ({ ...d.data(), ref: d.ref })); draw(); }, fail);
+});
+
+function daysLeft(v) {
+  const t = new Date(); t.setHours(0,0,0,0);
+  const [, m, d] = v.split("-").map(Number);
+  let n = new Date(t.getFullYear(), m - 1, d);
+  if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d);
+  return Math.round((n - t) / 864e5);
+}
+function button(text, fn) {
+  const b = document.createElement("button");
+  b.textContent = text; b.onclick = fn; return b;
+}
+function draw() {
+  document.querySelector("nav").replaceChildren(...[["d","ডায়েরি"],["s","কেনাকাটা"],["b","জন্মদিন"]].map(([k,n]) => {
+    const b = button(n, () => { tab = k; draw(); });
+    b.className = k === tab ? "on" : ""; return b;
+  }));
+  $("note").hidden = tab !== "d";
+  $("title").hidden = tab === "d";
+  $("date").hidden = tab !== "b";
+  $("title").placeholder = tab === "s" ? "কী কিনবেন?" : "কার জন্মদিন?";
+  const rows = all.filter(x => x.type === tab).sort((a, b) => tab === "b" ? daysLeft(a.date) - daysLeft(b.date) : b.created - a.created);
+  $("list").replaceChildren(...rows.map(x => {
+    const li = document.createElement("li"), span = document.createElement("span");
+    span.textContent = tab === "d" ? new Date(x.created).toLocaleDateString("bn-BD") + "\n" + x.text
+      : tab === "b" ? x.text + " — " + daysLeft(x.date).toLocaleString("bn-BD") + " দিন বাকি" : x.text;
+    if (tab === "s") {
+      li.append(button(x.done ? "✓" : "○", () => F.updateDoc(x.ref, { done: !x.done }).catch(fail)));
+      li.className = x.done ? "done" : "";
+    }
+    const del = button("✕", () => {
+      if (del.textContent === "✕") del.textContent = "মুছবেন?";
+      else F.deleteDoc(x.ref).catch(fail);
+    });
+    li.append(span, del); return li;
+  }));
+}
+$("add").onclick = () => {
+  const box = $(tab === "d" ? "note" : "title"), text = box.value.trim(), date = $("date").value;
+  if (!text || (tab === "b" && !date)) return say("সব ঘর পূরণ করুন।");
+  say("");
+  F.addDoc(items(), { type: tab, text, date, done: false, created: Date.now() }).catch(fail);
+  box.value = $("date").value = "";
+};
+</script>
+</body>
+</html>
