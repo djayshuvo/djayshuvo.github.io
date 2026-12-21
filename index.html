@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="bn">
 <head>
@@ -106,6 +105,9 @@ textarea.field{resize:vertical;min-height:125px}
 .notice{padding:13px 15px;border-radius:16px;background:rgba(48,174,111,.12);border:1px solid var(--line);color:var(--muted)}
 .footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:13px;padding:4px 3px}
 .footer a{text-decoration:none}
+.profile-card{display:grid;gap:14px}.profile-head{display:flex;align-items:center;gap:14px}
+.avatar{width:76px;height:76px;border-radius:24px;object-fit:cover;border:2px solid var(--line);background:var(--panel-strong);display:grid;place-items:center;font-size:30px;flex-shrink:0}
+.profile-info{min-width:0;flex:1}.profile-info h3{margin:0 0 3px;font-size:20px}.profile-info p{margin:0;color:var(--muted);overflow-wrap:anywhere;font-size:13px}.profile-actions{display:flex;gap:8px;flex-wrap:wrap}
 details.glass{padding:13px 16px}
 summary{cursor:pointer;font-weight:600}
 .admin-list{padding:0;list-style:none}
@@ -155,6 +157,27 @@ summary{cursor:pointer;font-weight:600}
     <section class="glass hero">
       <div><h2 id="hello">স্বাগতম!</h2><p id="todayLine">আজকের দিনটি সুন্দর হোক।</p></div>
       <div class="hero-badge" aria-hidden="true">🌿</div>
+    </section>
+
+    <section class="glass card profile-card">
+      <div class="profile-head">
+        <img id="profilePhoto" class="avatar" alt="প্রোফাইল ছবি" hidden>
+        <div id="profileFallback" class="avatar" aria-hidden="true">👤</div>
+        <div class="profile-info"><h3 id="profileDisplayName">তোমার প্রোফাইল</h3><p id="profileEmail"></p></div>
+      </div>
+      <div class="stack">
+        <label class="muted" for="profileName">তোমার নাম</label>
+        <input class="field" id="profileName" maxlength="80" placeholder="তোমার নাম লিখো">
+        <label class="muted" for="photoFile">প্রোফাইল ছবি</label>
+        <input class="field" id="photoFile" type="file" accept="image/png,image/jpeg,image/webp">
+        <div class="profile-actions">
+          <button class="btn primary" id="saveProfile">নাম সংরক্ষণ</button>
+          <button class="btn" id="uploadPhoto">ছবি আপলোড</button>
+          <button class="btn danger" id="removePhoto">ছবি সরান</button>
+        </div>
+        <p class="msg" id="profileMsg" role="status" aria-live="polite"></p>
+        <p class="muted" style="margin:0;font-size:12px">ছবির সর্বোচ্চ সাইজ ৫ MB। JPG, PNG অথবা WebP ব্যবহার করো। ইমেইল পরিবর্তন করা যাবে না।</p>
+      </div>
     </section>
 
     <section class="stats" aria-label="সারাংশ">
@@ -216,6 +239,7 @@ const V = "https://www.gstatic.com/firebasejs/11.1.0/firebase-";
 const { initializeApp } = await import(V + "app.js");
 const A = await import(V + "auth.js");
 const F = await import(V + "firestore.js");
+const S = await import(V + "storage.js");
 
 const firebaseApp = initializeApp({
   apiKey: "AIzaSyAhKzmapJIplMKlFl7u4cbA9PJYiWZJW8U",
@@ -226,7 +250,7 @@ const firebaseApp = initializeApp({
   appId: "1:655963950847:web:4fc09c50e656b90503c6ca"
 });
 const ADMIN = "PsKbqO0oskarsg22v8cYDu8XMZg1";
-const auth = A.getAuth(firebaseApp), db = F.getFirestore(firebaseApp);
+const auth = A.getAuth(firebaseApp), db = F.getFirestore(firebaseApp), storage = S.getStorage(firebaseApp);
 const $ = id => document.getElementById(id);
 const say = (t, where="msg") => { const el=$(where); el.textContent=t; el.classList.toggle("error", !!t && /সমস্যা|ভুল|হয়নি|ব্যর্থ|অনুমতি/i.test(t)); };
 const fail = e => {
@@ -244,9 +268,16 @@ const fail = e => {
 };
 const run = fn => async () => { say(""); try { await fn(); } catch(e) { fail(e); } };
 const items = () => F.collection(db,"users",auth.currentUser.uid,"items");
-const saveProfile = (user,name) => F.setDoc(F.doc(db,"profiles",user.uid),{
-  name,email:user.email,joined:Date.parse(user.metadata.creationTime)
-}).catch(fail);
+const saveProfile = (user,name,photoURL=user.photoURL||"") => F.setDoc(F.doc(db,"profiles",user.uid),{
+  name,email:user.email,photoURL,joined:Date.parse(user.metadata.creationTime),updatedAt:Date.now()
+},{merge:true});
+function showProfile(user,photoURL=user.photoURL||""){
+  $("profileDisplayName").textContent=user.displayName||"বন্ধু";
+  $("profileEmail").textContent=user.email||"ইমেইল পাওয়া যায়নি";
+  $("profileName").value=user.displayName||"";
+  if(photoURL){$("profilePhoto").src=photoURL;$("profilePhoto").hidden=false;$("profileFallback").hidden=true;}
+  else{$("profilePhoto").removeAttribute("src");$("profilePhoto").hidden=true;$("profileFallback").hidden=false;}
+}
 let all=[], tab="d", stop=null;
 
 $("year").textContent = new Date().getFullYear().toLocaleString("bn-BD");
@@ -277,6 +308,38 @@ $("reset").onclick=run(async()=>{
 });
 $("logout").onclick=run(()=>A.signOut(auth));
 
+$("saveProfile").onclick=run(async()=>{
+  const user=auth.currentUser,name=$("profileName").value.trim();
+  if(!name) return say("নাম লিখো।","profileMsg");
+  if(name.length>80) return say("নাম ৮০ অক্ষরের মধ্যে রাখো।","profileMsg");
+  await A.updateProfile(user,{displayName:name});
+  await saveProfile(user,name,user.photoURL||"");
+  showProfile(user);say("নাম সফলভাবে পরিবর্তন হয়েছে।","profileMsg");
+});
+$("uploadPhoto").onclick=run(async()=>{
+  const user=auth.currentUser,file=$("photoFile").files?.[0];
+  if(!file) return say("প্রথমে একটি ছবি নির্বাচন করো।","profileMsg");
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)) return say("শুধু JPG, PNG বা WebP ছবি দাও।","profileMsg");
+  if(file.size>5*1024*1024) return say("ছবির সাইজ ৫ MB-এর বেশি হতে পারবে না।","profileMsg");
+  say("ছবি আপলোড হচ্ছে...","profileMsg");
+  const ref=S.ref(storage,`profilePhotos/${user.uid}/avatar`);
+  await S.uploadBytes(ref,file,{contentType:file.type});
+  const url=await S.getDownloadURL(ref);
+  await A.updateProfile(user,{photoURL:url});
+  await saveProfile(user,user.displayName||"",url);
+  showProfile(user,url);$("photoFile").value="";
+  say("প্রোফাইল ছবি আপডেট হয়েছে।","profileMsg");
+});
+$("removePhoto").onclick=run(async()=>{
+  const user=auth.currentUser;
+  if(!user.photoURL) return say("কোনো প্রোফাইল ছবি সেট করা নেই।","profileMsg");
+  if(!confirm("প্রোফাইল ছবি সরিয়ে ফেলবে?")) return;
+  try{await S.deleteObject(S.ref(storage,`profilePhotos/${user.uid}/avatar`));}catch(e){if(e.code!=="storage/object-not-found") throw e;}
+  await A.updateProfile(user,{photoURL:null});
+  await saveProfile(user,user.displayName||"","");
+  showProfile(user,"");say("প্রোফাইল ছবি সরানো হয়েছে।","profileMsg");
+});
+
 $("delacc").onclick=run(async()=>{
   const user=auth.currentUser;
   if(!confirm("তোমার অ্যাকাউন্ট ও খাতার সব তথ্য স্থায়ীভাবে মুছে ফেলবে?")) return;
@@ -286,6 +349,7 @@ $("delacc").onclick=run(async()=>{
     await A.reauthenticateWithCredential(user,A.EmailAuthProvider.credential(user.email,$("delpass").value));
   const snap=await F.getDocs(items());
   await Promise.all(snap.docs.map(d=>F.deleteDoc(d.ref)));
+  try{await S.deleteObject(S.ref(storage,`profilePhotos/${user.uid}/avatar`));}catch(e){if(e.code!=="storage/object-not-found") throw e;}
   await F.deleteDoc(F.doc(db,"profiles",user.uid));
   await A.deleteUser(user);
   say("অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
@@ -309,7 +373,9 @@ A.onAuthStateChanged(auth,user=>{
   $("users").replaceChildren();$("count").textContent="";
   $("pass").value=$("delpass").value=$("note").value=$("title").value="";
   if(!user) return;
-  saveProfile(user,user.displayName||"");
+  saveProfile(user,user.displayName||"",user.photoURL||"").catch(fail);
+  showProfile(user);
+  say("","profileMsg");
   $("hello").textContent="স্বাগতম, "+(user.displayName||user.email||"বন্ধু");
   stop=F.onSnapshot(items(),snap=>{
     all=snap.docs.map(d=>({...d.data(),ref:d.ref,id:d.id}));
