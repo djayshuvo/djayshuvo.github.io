@@ -34,6 +34,12 @@ ul{padding:0}[hidden]{display:none!important}
 </section>
 <section id="app" hidden>
   <p id="hello"></p>
+  <details id="admin" hidden>
+    <summary>👑 Admin প্যানেল</summary>
+    <button id="load">ব্যবহারকারী দেখুন</button>
+    <p id="count"></p>
+    <ul id="users"></ul>
+  </details>
   <nav></nav>
   <textarea id="note" rows="4" maxlength="5000" placeholder="আজ কী হলো?"></textarea>
   <input id="title" maxlength="200">
@@ -61,6 +67,7 @@ const app = initializeApp({
   messagingSenderId: "655963950847",
   appId: "1:655963950847:web:4fc09c50e656b90503c6ca"
 });
+const ADMIN = "PsKbqO0oskarsg22v8cYDu8XMZg1";
 const auth = A.getAuth(app), db = F.getFirestore(app);
 const $ = id => document.getElementById(id);
 const say = t => $("msg").textContent = t;
@@ -76,6 +83,8 @@ const fail = e => say({
 }[e.code] || "সমস্যা হয়েছে: " + (e.code || e.message));
 const run = fn => async () => { say(""); try { await fn(); } catch (e) { fail(e); } };
 const items = () => F.collection(db, "users", auth.currentUser.uid, "items");
+const saveProfile = (user, name) => F.setDoc(F.doc(db, "profiles", user.uid),
+  { name, email: user.email, joined: Date.parse(user.metadata.creationTime) }).catch(fail);
 let all = [], tab = "d", stop;
 
 $("google").onclick = run(() => A.signInWithPopup(auth, new A.GoogleAuthProvider()));
@@ -85,6 +94,7 @@ $("signup").onclick = run(async () => {
   if (!name) return say("আপনার নাম লিখুন।");
   const { user } = await A.createUserWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
   await A.updateProfile(user, { displayName: name });
+  saveProfile(user, name);
   $("hello").textContent = "স্বাগতম, " + name;
 });
 $("reset").onclick = run(async () => {
@@ -100,8 +110,18 @@ $("delacc").onclick = run(async () => {
     await A.reauthenticateWithCredential(user, A.EmailAuthProvider.credential(user.email, $("delpass").value));
   const snap = await F.getDocs(items());
   await Promise.all(snap.docs.map(d => F.deleteDoc(d.ref)));
+  await F.deleteDoc(F.doc(db, "profiles", user.uid));
   await A.deleteUser(user);
   say("অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
+});
+$("load").onclick = run(async () => {
+  const snap = await F.getDocs(F.collection(db, "profiles"));
+  $("count").textContent = "মোট ব্যবহারকারী: " + snap.size.toLocaleString("bn-BD");
+  $("users").replaceChildren(...snap.docs.map(d => d.data()).sort((a, b) => b.joined - a.joined).map(u => {
+    const li = document.createElement("li"), span = document.createElement("span");
+    span.textContent = (u.name || "নাম নেই") + "\n" + u.email + "\nযোগ দিয়েছেন: " + new Date(u.joined).toLocaleDateString("bn-BD");
+    li.append(span); return li;
+  }));
 });
 
 A.onAuthStateChanged(auth, user => {
@@ -109,8 +129,12 @@ A.onAuthStateChanged(auth, user => {
   all = []; draw();
   $("auth").hidden = !!user;
   $("app").hidden = !user;
+  $("admin").hidden = user?.uid !== ADMIN;
+  $("users").replaceChildren();
+  $("count").textContent = "";
   $("pass").value = $("delpass").value = $("note").value = $("title").value = "";
   if (!user) return;
+  saveProfile(user, user.displayName || "");
   $("hello").textContent = "স্বাগতম, " + (user.displayName || user.email);
   stop = F.onSnapshot(items(), s => { all = s.docs.map(d => ({ ...d.data(), ref: d.ref })); draw(); }, fail);
 });
